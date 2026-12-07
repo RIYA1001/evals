@@ -3,6 +3,7 @@ import {
   positiveInteger,
   readExperimentFilters,
   readFlag,
+  readRepeatedFlag,
 } from './cli-args.js';
 
 describe('readFlag', () => {
@@ -20,6 +21,35 @@ describe('readFlag', () => {
       '--runs requires a value'
     );
   });
+});
+
+describe('readRepeatedFlag', () => {
+  it('reads repeated values and returns an empty list for an omitted flag', () => {
+    expect(
+      readRepeatedFlag(['--eval=one,, two,', '--eval', 'three'], 'eval')
+    ).toEqual(['one', 'two', 'three']);
+    expect(readRepeatedFlag(['--suite=benchmark'], 'eval')).toEqual([]);
+  });
+
+  it.each(['eval', 'suite', 'experiment'])(
+    'rejects an empty value for --%s',
+    (name) => {
+      const flag = `--${name}`;
+      for (const args of [
+        [flag],
+        [flag, '--dry'],
+        [flag, ''],
+        [flag, ' , , '],
+        [`${flag}=`],
+        [`${flag}= , , `],
+        [`${flag}=example`, `${flag}=`],
+      ]) {
+        expect(() => readRepeatedFlag(args, name)).toThrow(
+          `${flag} requires a value`
+        );
+      }
+    }
+  );
 });
 
 describe('positiveInteger', () => {
